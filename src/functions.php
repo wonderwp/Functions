@@ -264,11 +264,36 @@ function include_plugin_file($pluginRoot, $filePath)
 }
 
 /**
- * Test if a request has been made via ajax or not
- * Boolean, returns true or false
+ * Tells whether the request asks for a partial (ajax) response: "X-Requested-With: XMLHttpRequest"
+ * header, or a non-empty "forceajax" query parameter.
+ *
+ * Both signals are set by the client: never use this for an access, nonce or CSRF decision
+ * (a cross-site link or form can add ?forceajax=1). When the markup depends on it, send
+ * "Vary: X-Requested-With" (see sendAjaxVaryHeader()) or keep the page out of shared caches.
+ * Unrelated to wp_doing_ajax() (admin-ajax.php requests).
+ *
  * @return boolean
  */
 function isAjax()
 {
     return ((isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') || !empty($_GET['forceajax']));
+}
+
+/**
+ * Sends "Vary: X-Requested-With" so a shared cache (CDN, reverse proxy) keys its entry on that
+ * header instead of serving one variant to everyone. Opt-in: isAjax() itself never calls this,
+ * since not every page that checks isAjax() is behind a shared cache. Call it from a template
+ * whose markup changes based on isAjax(), before any output.
+ *
+ * @return bool False when headers were already sent (nothing was sent).
+ */
+function sendAjaxVaryHeader()
+{
+    if (headers_sent()) {
+        return false;
+    }
+
+    header('Vary: X-Requested-With', false);
+
+    return true;
 }
