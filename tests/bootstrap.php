@@ -21,6 +21,7 @@ if ($autoload === null) {
 }
 
 require_once $autoload;
+require_once __DIR__ . '/stub-wordpress.php';
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'WonderWp\\Functions\\Tests\\';

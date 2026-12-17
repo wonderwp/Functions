@@ -212,13 +212,27 @@ function paramsToHtml(array $params)
  * Locates and returns plugin file path,
  * either in the theme if the override version exists, or in the plugin directory otherwise
  *
+ * $filePath is relative to the plugin root (e.g. "/public/views/list.php") and must come from code.
+ * A path with a ".." segment or a null byte is refused (empty string returned), so the result
+ * always stays under the plugin root or under the theme override folder "<stylesheet>/plugins/<plugin>/".
+ * Never build $filePath from request data, shortcode attributes or post content without a whitelist.
+ *
  * @param string $pluginRoot
  * @param string $filePath
  *
- * @return string
+ * @return string Empty string when $filePath is refused.
  */
 function get_plugin_file($pluginRoot, $filePath)
 {
+    $filePath = (string) $filePath;
+    if (str_contains($filePath, "\0") || preg_match('#(^|[\\\\/])\.\.([\\\\/]|$)#', $filePath)) {
+        if (function_exists('_doing_it_wrong')) {
+            _doing_it_wrong(__FUNCTION__, 'The file path must stay inside the plugin directory.', '1.0.0');
+        }
+
+        return '';
+    }
+
     $frags            = explode(DIRECTORY_SEPARATOR, trim($pluginRoot, DIRECTORY_SEPARATOR));
     $pluginFolderName = end($frags);
     $fileDest         = get_stylesheet_directory() . DIRECTORY_SEPARATOR . 'plugins' . DIRECTORY_SEPARATOR . $pluginFolderName . $filePath;
@@ -230,13 +244,23 @@ function get_plugin_file($pluginRoot, $filePath)
 }
 
 /**
+ * Includes the file located by get_plugin_file(). Same contract on $filePath.
+ *
  * @param string $pluginRoot
  * @param string $filePath
+ *
+ * @return bool False when the path is refused or the file does not exist.
  */
 function include_plugin_file($pluginRoot, $filePath)
 {
     $pluginFile = get_plugin_file($pluginRoot, $filePath);
+    if ($pluginFile === '' || !is_file($pluginFile)) {
+        return false;
+    }
+
     include($pluginFile);
+
+    return true;
 }
 
 /**
