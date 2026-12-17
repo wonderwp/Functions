@@ -141,7 +141,13 @@ function redirect($url)
 }
 
 /**
- * Takes an array of params and builds html arguments with them
+ * Takes an array of params and builds html attributes with them.
+ *
+ * Values are escaped for a double-quoted attribute (quotes, &, <, >), after strip_tags() for
+ * backward compatibility. Existing entities are not double-encoded, so a value already passed
+ * through esc_attr() renders unchanged. Names that are not valid HTML attribute names are dropped.
+ * A null value renders a bare attribute (e.g. "required").
+ * URLs are NOT validated: pass href/src/action values through esc_url() first.
  *
  * @param array $params
  *
@@ -152,8 +158,14 @@ function paramsToHtml(array $params)
     $html = '';
 
     foreach ($params as $key => $val) {
+        $key = (string) $key;
+        // HTML attribute name: no whitespace, quote, ">", "/", "=" or control character.
+        if ($key === '' || !preg_match('/^[^\s"\'>\/=\x00-\x1F\x7F]+$/', $key)) {
+            continue;
+        }
+
         if (is_array($val)) {
-            $val = implode(' ', $val);
+            $val = implode(' ', array_filter(array_map(static fn ($v) => is_scalar($v) ? (string) $v : '', $val), 'strlen'));
         }
         if (is_object($val)) {
             if (method_exists($val, '__toString')) {
@@ -168,7 +180,7 @@ function paramsToHtml(array $params)
             continue;
         }
 
-        $html .= " {$key}=\"" . strip_tags($val) . "\"";
+        $html .= " {$key}=\"" . htmlspecialchars(strip_tags((string) $val), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . "\"";
     }
 
     return $html;
