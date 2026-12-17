@@ -9,7 +9,7 @@ composer install
 composer test
 ```
 
-Testing strategy: [wonderwp/docs/testing.md](https://github.com/wonderwp/wonderwp/blob/chore/deps-max/docs/testing.md)
+Testing strategy: [wonderwp/docs/testing.md](https://github.com/wonderwp/wonderwp/blob/develop/docs/testing.md)
 
 A few utility functions that are used by the framework and that you can use too.
 
