@@ -36,7 +36,7 @@ function trace()
  *
  * @return array
  */
-function array_merge_recursive_distinct(array &$array1, array &$array2)
+function array_merge_recursive_distinct(array $array1, array $array2)
 {
     $merged = $array1;
 
