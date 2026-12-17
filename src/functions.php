@@ -127,17 +127,39 @@ function implode_recursive($glue, array $array)
 }
 
 /**
- * Redirect to a url either via the back end if headers have not been sent, or via the frontend otherwise
+ * Redirects to $url: with wp_redirect() if headers have not been sent, otherwise with an inline script.
+ *
+ * - Any host is accepted, like wp_redirect(): this function does NOT use wp_safe_redirect(), because
+ *   at least one caller in the Wonderful projects (the "game redirections" plugin) lets an admin
+ *   configure a destination URL on a different domain on purpose, and wp_safe_redirect() would
+ *   silently fall back to the home URL for that case unless the host is added to
+ *   allowed_redirect_hosts. Never pass a URL taken from the request as is: validate it yourself,
+ *   or use wp_safe_redirect() / wp_validate_redirect() in the caller when the destination must stay
+ *   on this site.
+ * - Execution is NOT stopped: call exit right after when the rest of the request must not run.
+ * - The script fallback applies the same cleaning as wp_redirect() (wp_sanitize_redirect()),
+ *   drops schemes WordPress does not allow (javascript:, data:...) and JSON-encodes the URL.
  *
  * @param string $url
+ * @param int    $status HTTP status of the header redirect.
+ *
+ * @return bool False when nothing was sent.
  */
-function redirect($url)
+function redirect($url, $status = 302)
 {
     if (!headers_sent()) {
-        wp_redirect($url);
-    } else {
-        echo '<script>window.location.href="' . $url . '"</script>';
+        return wp_redirect($url, $status);
     }
+
+    $location = esc_url_raw(wp_sanitize_redirect((string) apply_filters('wp_redirect', $url, $status)));
+    if ($location === '') {
+        return false;
+    }
+    echo '<script>window.location.href = '
+        . wp_json_encode($location, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES)
+        . ';</script>';
+
+    return true;
 }
 
 /**
